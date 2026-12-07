@@ -118,7 +118,7 @@ VectorXd pgGroupLassoFit<SparseMatrix<double> >::linpred(bool intercept, const V
 {
     VectorXd lpred(ridx.size());
     lpred.setZero();
-    VectorXd tmp;
+    VectorXd tmp(1);
     std::vector<VectorXd> RinvBeta;
     RinvBeta.resize(J);
     VectorXd muRinvBeta(J);
@@ -133,7 +133,7 @@ VectorXd pgGroupLassoFit<SparseMatrix<double> >::linpred(bool intercept, const V
     
     for (int i=0;i<ridx.size();i++){
         for (int j=1; j<J; ++j){
-            tmp=X.block(ridx(i),grpSIdx(j),1,gsize(j))*RinvBeta[j];
+            tmp.noalias()=X.block(ridx(i),grpSIdx(j),1,gsize(j))*RinvBeta[j];
             lpred(i)+=tmp.coeffRef(0, 0);
         }
     }

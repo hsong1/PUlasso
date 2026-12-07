@@ -74,6 +74,10 @@ grpPUlasso <- function(X,
   # Reorder samples of X,z
   row_ordering = order(z, decreasing = T)
   col_ordering = order(group)
+
+  to_solver = c(1, col_ordering+1)
+  to_original = order(to_solver)
+
   ordering_res = ordering_data(row_ordering, col_ordering, X, z, group, weights)
   X_lu = ordering_res$X_lu
   z_lu = ordering_res$z_lu
@@ -127,7 +131,8 @@ grpPUlasso <- function(X,
     penalty = penalty,
     p = p
   )
-  
+  fitting_ls$icoef = fitting_ls$icoef[to_solver]
+
   opt_ls = opt_option_setup(
     method = method,
     trace = trace,
@@ -136,9 +141,8 @@ grpPUlasso <- function(X,
     samplingProbabilities = samplingProbabilities
   )
   
-  if(weiOption&&
-     (method != "CD")) {
-    opt_ls$method = "CD"
+  if(weiOption && (method != "CD")) {
+    method = "CD"
     message("Currently the weight option is available for method == CD. Method switched to CD")
   }
   skip_fitting = getOption('PUlasso.skip_fitting')
@@ -208,6 +212,18 @@ grpPUlasso <- function(X,
   
   cpp_results = summary_cpp_results(g, method, trace, colnames = colnames(X_lu), group0 =
                                       group0)
+  
+  
+  cpp_results$coef <- cpp_results$coef[to_original, , drop = FALSE]
+  cpp_results$std_coef <- cpp_results$std_coef[to_original, , drop = FALSE]
+  g$subgrads <- g$subgrads[to_original, , drop = FALSE]
+
+  if (!is.null(cpp_results$std_coef_all)) {
+    cpp_results$std_coef_all <- lapply(
+      cpp_results$std_coef_all,
+      function(b) b[to_original, , drop = FALSE]
+    )
+  }
   
   optResult = list(
     method = method,

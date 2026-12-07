@@ -137,7 +137,7 @@ cv.grpPUlasso <-function(X,z,py1,initial_coef=NULL,group=1:p,
                       test_weights = weights[folds==k]
                       
                       cvdev<- deviances(X = test_X,z = test_z,
-                                        py1 = pi,coefMat = g[[l]]$coef,
+                                        py1 = py1,coefMat = g[[l]]$coef,
                                         weights = test_weights)
                       return(cvdev)
                     }
@@ -169,7 +169,7 @@ cv.grpPUlasso <-function(X,z,py1,initial_coef=NULL,group=1:p,
                            method = method,
                            trace = trace)
       
-      cvdev[,l] <- deviances(X = test_X,z = test_z,py1 = pi,
+      cvdev[,l] <- deviances(X = test_X,z = test_z,py1 = py1,
                              coefMat = g[[l]]$coef,
                              weights = test_weights)
     }
@@ -193,11 +193,9 @@ cv.grpPUlasso <-function(X,z,py1,initial_coef=NULL,group=1:p,
   indmin <- min(which(cvm==min(cvm)))
   lambda.min <- lambdaseq[indmin]
 
-  ind <-  intersect(which(cvm>=cvm[indmin]+cvsd[indmin]),(1:indmin))
-  if(length(ind)==0){ind1se <-  indmin
-  } else {
-    ind1se <-  max(ind)
-  }
+  threshold <- cvm[indmin] + cvsd[indmin]
+  eligible <- which(cvm <= threshold)
+  ind1se <- min(eligible)  
   lambda.1se <- lambdaseq[ind1se]
 
   convFlagMat=sapply(g,function(x){x$optResult$convergence})
